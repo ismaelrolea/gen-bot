@@ -11,13 +11,12 @@ import asyncio
 TOKEN = os.getenv("DISCORD_TOKEN") or "PON_TU_TOKEN_AQUI"
 GUILD_ID = None
 STOCK_FILE = "stock.json"
-REQUIRED_STATUS = "free gen .gg/robiware!!"
+REQUIRED_BIO = "free gen .gg/robiware!!"
 # ====================================
 
 intents = discord.Intents.default()
-intents.message_content = True
-intents.members = True
-intents.presences = True  # privilegiado: activar "Presence Intent" en el Developer Portal
+# intents.message_content = True   # descomenta si lo activas en el portal
+# intents.members = True           # descomenta si lo activas en el portal
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 tree = bot.tree
@@ -45,16 +44,6 @@ def save_stock(data):
     with open(STOCK_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
 
-def get_custom_status_text(member):
-    """Devuelve el texto del estado personalizado de un Member, o None si no hay."""
-    for activity in member.activities:
-        if isinstance(activity, discord.CustomActivity):
-            return " ".join((activity.state or activity.name or "").split())
-    return None
-
-def normalize(text):
-    return " ".join(text.lower().split())
-
 @bot.event
 async def on_ready():
     print(f"Logged in as {bot.user} | ID: {bot.user.id}", flush=True)
@@ -76,8 +65,8 @@ COLOR_WARN = 0xFEE75C
 COLOR_ERR = 0xED4245
 COLOR_MAIN = 0x5865F2
 BAR_LEN = 10
-BAR_CAP = 20      # con este stock o más la barra sale llena
-LOW_STOCK = 10    # por debajo de esto el punto sale amarillo
+BAR_CAP = 20
+LOW_STOCK = 10
 
 LABELS = {"Netflix": "cookies"}
 EMOJIS = {
@@ -125,8 +114,8 @@ def build_stock_embed(data):
         timestamp=discord.utils.utcnow(),
     )
 
-    spacers = len(data) <= 16  # 2 columnas con hueco; con muchos servicios se respeta el límite de 25 fields
-    for i, (service, accounts) in enumerate(list(data.items())[:25]):  # Discord admite 25 fields por embed
+    spacers = len(data) <= 16
+    for i, (service, accounts) in enumerate(list(data.items())[:25]):
         n = len(accounts)
         tipo = LABELS.get(service, "accounts")
         embed.add_field(
@@ -172,37 +161,21 @@ async def stock(interaction: discord.Interaction):
 @tree.command(name="gen", description="Genera una cuenta del servicio que elijas")
 @app_commands.describe(servicio="El servicio que quieres generar")
 async def gen(interaction: discord.Interaction, servicio: str):
-    guild = interaction.guild
-    if guild is None:
-        await interaction.response.send_message(
-            embed=error_embed("Usa `/gen` dentro del servidor, no en mensajes privados."),
-            ephemeral=True
-        )
-        return
-
-    # interaction.user llega sin presencia; hay que sacar el Member de la caché del servidor
-    member = guild.get_member(interaction.user.id)
-    if member is None:
+    # Leer About Me (bio)
+    bio = getattr(interaction.user, "bio", None)
+    if bio is None:
         try:
-            member = await guild.fetch_member(interaction.user.id)
-        except discord.HTTPException:
-            member = interaction.user
+            fetched = await bot.fetch_user(interaction.user.id)
+            bio = getattr(fetched, "bio", None) or ""
+        except Exception as e:
+            bio = f"Error: {e}"
+    
+    bio = bio or ""
 
-    if member.status == discord.Status.offline:
-        await interaction.response.send_message(
-            embed=error_embed(
-                "No puedo ver tu estado porque apareces **desconectado / invisible**.\n"
-                "Ponte en línea, ausente o No molestar y vuelve a intentar."
-            ),
-            ephemeral=True
-        )
-        return
-
-    status_text = get_custom_status_text(member)
-    if status_text is None or normalize(REQUIRED_STATUS) not in normalize(status_text):
-        embed = error_embed("Pon este texto en tu **estado personalizado** y vuelve a usar `/gen`.")
-        embed.add_field(name="🔎  El bot lee", value=f"```{status_text if status_text else '(sin estado personalizado)'}```", inline=False)
-        embed.add_field(name="✏️  Tiene que contener", value=f"```{REQUIRED_STATUS}```", inline=False)
+    if REQUIRED_BIO.lower() not in bio.lower():
+        embed = error_embed("Pon este texto en tu **About Me** y vuelve a usar `/gen`.")
+        embed.add_field(name="🔎  El bot lee", value=f"```{bio if bio else '(vacío)'}```", inline=False)
+        embed.add_field(name="✏️  Tiene que contener", value=f"```{REQUIRED_BIO}```", inline=False)
         embed.set_footer(text=FOOTER_TEXT)
         await interaction.response.send_message(embed=embed, ephemeral=True)
         return
