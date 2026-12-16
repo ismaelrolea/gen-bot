@@ -936,7 +936,7 @@ async def main():
 
 if __name__ == "__main__":
     print("=== INICIANDO BOT ===", flush=True)
-    print(f"Token presente: {'SÍ' if TOKEN and TOKEN != 'PON_TU_TOKEN_AQUI' else 'NO'} (longitud {len(TOKEN)}, formato bot: {TOKEN.count('.') == 2})", flush=True)
+    print(f"Token presente: {'SÍ' if TOKEN and TOKEN != 'PON_TU_TOKEN_AQUI' else 'NO'} (longitud {len(TOKEN)}, formato bot: {TOKEN.count('.') == 2}, termina en ...{TOKEN[-4:]})", flush=True)
 
     if not TOKEN or TOKEN == "PON_TU_TOKEN_AQUI":
         print("ERROR: DISCORD_TOKEN no está configurado", flush=True)
