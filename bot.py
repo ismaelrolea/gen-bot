@@ -11,7 +11,7 @@ from aiohttp import web
 import asyncio
 
 # ============== CONFIG ==============
-TOKEN = os.getenv("DISCORD_TOKEN") or "MTU4MjEwOTE4OTI0ODAwMDEyNA.GzzFm1.fs9HNqBcWbDFDoBUKleSQUKim2owj61vf9ClPs"
+TOKEN = (os.getenv("DISCORD_TOKEN") or "").strip().strip('"').strip("'") or "PON_TU_TOKEN_AQUI"
 GUILD_ID = None
 STOCK_FILE = "stock.json"
 CONFIG_FILE = "config.json"   # logs, restock, tiers, blacklist, servicios exclusivos
@@ -936,13 +936,17 @@ async def main():
 
 if __name__ == "__main__":
     print("=== INICIANDO BOT ===", flush=True)
-    print(f"Token presente: {'SÍ' if TOKEN and TOKEN != 'PON_TU_TOKEN_AQUI' else 'NO'}", flush=True)
+    print(f"Token presente: {'SÍ' if TOKEN and TOKEN != 'PON_TU_TOKEN_AQUI' else 'NO'} (longitud {len(TOKEN)}, formato bot: {TOKEN.count('.') == 2})", flush=True)
 
     if not TOKEN or TOKEN == "PON_TU_TOKEN_AQUI":
         print("ERROR: DISCORD_TOKEN no está configurado", flush=True)
     else:
         try:
             asyncio.run(main())
+        except discord.LoginFailure:
+            print("ERROR: Discord rechazó el token (401). Está reseteado, mal copiado o no es el token del bot.", flush=True)
+            print("Developer Portal -> Bot -> Reset Token, y pégalo en Render -> Environment -> DISCORD_TOKEN (sin comillas ni espacios).", flush=True)
+            raise
         except Exception as e:
             print(f"ERROR FATAL: {type(e).__name__}: {e}", flush=True)
             raise
