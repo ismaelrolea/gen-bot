@@ -11,7 +11,7 @@ from aiohttp import web
 import asyncio
 
 # ============== CONFIG ==============
-TOKEN = os.getenv("MTU4MjEwOTE4OTI0ODAwMDEyNA.GzzFm1.fs9HNqBcWbDFDoBUKleSQUKim2owj61vf9ClPs") or "PON_TU_TOKEN_AQUI"
+TOKEN = os.getenv("DISCORD_TOKEN") or "MTU4MjEwOTE4OTI0ODAwMDEyNA.GzzFm1.fs9HNqBcWbDFDoBUKleSQUKim2owj61vf9ClPs"
 GUILD_ID = None
 STOCK_FILE = "stock.json"
 CONFIG_FILE = "config.json"   # logs, restock, tiers, blacklist, servicios exclusivos
